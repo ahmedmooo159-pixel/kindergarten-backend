@@ -112,9 +112,69 @@ const SupabaseProvider = {
 
     async getApplicationStatus(nationalId) {
         requireClient();
-        const { data, error } = await supabase.from('Applications').select('childName, status, rejectionReason').eq('nationalId', nationalId).single();
-        if (error) throw error;
-        return data;
+
+        try {
+            console.log(`🔍 Searching for nationalId: ${nationalId}`);
+
+            // أولاً: ابحث في ApprovedStudents (للطلاب المقبولين)
+            console.log(`📌 Step 1: Checking ApprovedStudents...`);
+            const { data: approved, error: approvedError } = await supabase
+                .from('ApprovedStudents')
+                .select('*')
+                .eq('nationalId', nationalId);
+
+            if (!approvedError && approved && approved.length > 0) {
+                const app = approved[0];
+                console.log('✅ Found in ApprovedStudents:', app);
+                return {
+                    childName: app.childName,
+                    status: 'approved',
+                    message: 'تم قبول طلبك بنجاح! 🎉'
+                };
+            }
+
+            // ثانياً: ابحث في Applications (للطلبات المعلقة والمرفوضة)
+            console.log(`📌 Step 2: Checking Applications...`);
+            const { data: applications, error: appError } = await supabase
+                .from('Applications')
+                .select('*')
+                .eq('nationalId', nationalId);
+
+            if (!appError && applications && applications.length > 0) {
+                const app = applications[0];
+                console.log('✅ Found in Applications:', app);
+
+                if (app.status === 'approved') {
+                    return {
+                        childName: app.childName,
+                        status: 'approved',
+                        message: 'تم قبول طلبك بنجاح! 🎉'
+                    };
+                } else if (app.status === 'rejected') {
+                    return {
+                        childName: app.childName,
+                        status: 'rejected',
+                        rejectionReason: app.rejectionReason || 'لم يتم تحديد السبب',
+                        message: `تم رفض طلبك - السبب: ${app.rejectionReason || 'لم يُحدد'}`
+                    };
+                } else {
+                    // pending
+                    return {
+                        childName: app.childName,
+                        status: 'pending',
+                        message: 'طلبك قيد المراجعة ⏳'
+                    };
+                }
+            }
+
+            // لم يتم العثور على الطلب
+            console.log('❌ Not found in either table');
+            throw new Error('لم نجد طلباً بهذا الرقم القومي');
+
+        } catch (error) {
+            console.error('❌ getApplicationStatus Error:', error);
+            throw error;
+        }
     },
     async getApplications(status) {
         requireClient();
