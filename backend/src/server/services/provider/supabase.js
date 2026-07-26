@@ -190,9 +190,35 @@ const SupabaseProvider = {
     },
     async saveContactMessage(data) {
         requireClient();
-        const { data: inserted, error } = await supabase.from('ContactMessages').insert([data]).select('id');
-        if (error) throw error;
-        return inserted[0].id;
+        
+        // Clean and map field names to match database schema
+        const cleanedData = {
+            sender_name: data.sender_name || data.senderName || null,
+            sender_contact: data.sender_contact || data.senderContact || null,
+            message: data.message || data.senderMessage || null,
+            status: 'unread',
+            created_at: new Date().toISOString()
+        };
+
+        console.log('✅ Contact Message Data:', cleanedData);
+
+        try {
+            const { data: inserted, error } = await supabase
+                .from('ContactMessages')
+                .insert([cleanedData])
+                .select('id');
+
+            if (error) {
+                console.error('❌ Supabase Error:', error);
+                throw new Error(`Database Error: ${error.message}`);
+            }
+
+            console.log('✅ Message saved with ID:', inserted[0].id);
+            return inserted[0].id;
+        } catch (err) {
+            console.error('❌ saveContactMessage Error:', err);
+            throw err;
+        }
     },
     async getMessages() {
         requireClient();
