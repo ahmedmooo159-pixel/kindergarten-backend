@@ -16,13 +16,103 @@ function requireClient() {
 const SupabaseProvider = {
     async createApplication(data) {
         requireClient();
-        const { data: inserted, error } = await supabase.from('Applications').insert([data]).select('id');
-        if (error) throw error;
-        return inserted[0].id;
+        
+        // Clean and validate required fields
+        const cleanedData = {
+            // Child Data
+            childName: data.childName?.trim() || null,
+            birthDate: data.birthDate || null,
+            age: data.age || null,
+            gender: data.gender || null,
+            nationalId: data.nationalId || null,
+            nationality: data.nationality || 'egyptian',
+            childPhoto: data.childPhoto || null,
+            address: data.address?.trim() || null,
+
+            // Father Data
+            fatherName: data.fatherName?.trim() || null,
+            fatherPhone: data.fatherPhone?.trim() || null,
+            fatherEmail: data.fatherEmail?.trim() || null,
+            fatherJob: data.fatherJob?.trim() || null,
+
+            // Mother Data
+            motherName: data.motherName?.trim() || null,
+            motherPhone: data.motherPhone?.trim() || null,
+            motherEmail: data.motherEmail?.trim() || null,
+            motherJob: data.motherJob?.trim() || null,
+            diffAddress: data.diffAddress === 'true' || data.diffAddress === true || false,
+
+            // Emergency Contacts
+            emName1: data.emName1?.trim() || null,
+            emRelation1: data.emRelation1 || null,
+            emPhone1: data.emPhone1?.trim() || null,
+            emName2: data.emName2 || null,
+            emRelation2: data.emRelation2 || null,
+            emPhone2: data.emPhone2 || null,
+
+            // Medical Data
+            bloodType: data.bloodType || null,
+            hasAllergy: data.hasAllergy || 'no',
+            allergyDetails: data.allergyDetails || null,
+            chronicDiseases: data.chronicDiseases || null,
+            medicines: data.medicines || null,
+            doctorName: data.doctorName || null,
+            doctorPhone: data.doctorPhone || null,
+            vaccinations: data.vaccinations || 'no',
+
+            // Educational Data
+            prevNursery: data.prevNursery || 'no',
+            prevNurseryName: data.prevNurseryName || null,
+            prevNurseryReason: data.prevNurseryReason || null,
+            language: data.language || 'arabic',
+            speechLevel: data.speechLevel || 'good',
+
+            // Authorized Persons (Array)
+            authorizedPersons: data.authorizedPersons ? JSON.stringify(data.authorizedPersons) : '[]',
+
+            // Subscription Data
+            startDate: data.startDate || null,
+            period: data.period || 'morning',
+            transportation: data.transportation || 'parent',
+            busLine: data.busLine || null,
+
+            // Agreements
+            agreeRules: data.agreeRules === 'true' || data.agreeRules === true || false,
+            agreeData: data.agreeData === 'true' || data.agreeData === true || false,
+            agreePhotos: data.agreePhotos === 'true' || data.agreePhotos === true || false,
+            subBus: data.subBus === 'true' || data.subBus === true || false,
+            subUniform: data.subUniform === 'true' || data.subUniform === true || false,
+
+            // Status
+            status: 'pending',
+            createdAt: new Date().toISOString(),
+            created_at: new Date().toISOString()
+        };
+
+        console.log('✅ Cleaned Data:', JSON.stringify(cleanedData, null, 2));
+
+        try {
+            const { data: inserted, error } = await supabase
+                .from('Applications')
+                .insert([cleanedData])
+                .select('id');
+
+            if (error) {
+                console.error('❌ Supabase Error:', error);
+                throw new Error(`Database Error: ${error.message}`);
+            }
+
+            console.log('✅ Successfully inserted with ID:', inserted[0].id);
+            return inserted[0].id;
+        } catch (err) {
+            console.error('❌ createApplication Error:', err);
+            throw err;
+        }
     },
+
     async getApplicationStatus(nationalId) {
         requireClient();
-        const { data, error } = await supabase.from('Applications').select('childName, status, reason').eq('nationalId', nationalId).single();
+        const { data, error } = await supabase.from('Applications').select('childName, status, rejectionReason').eq('nationalId', nationalId).single();
         if (error) throw error;
         return data;
     },
@@ -34,7 +124,7 @@ const SupabaseProvider = {
     },
     async updateApplicationStatus(id, status, reason = null) {
         requireClient();
-        const { error } = await supabase.from('Applications').update({ status, reason }).eq('id', id);
+        const { error } = await supabase.from('Applications').update({ status, rejectionReason: reason }).eq('id', id);
         if (error) throw error;
         return true;
     },
@@ -66,12 +156,15 @@ const SupabaseProvider = {
             emName2: app.emName2,
             emRelation2: app.emRelation2,
             emPhone2: app.emPhone2,
-            medicalHistory: app.medicalHistory,
-            program: app.program,
+            bloodType: app.bloodType,
+            hasAllergy: app.hasAllergy,
+            allergyDetails: app.allergyDetails,
+            language: app.language,
+            speechLevel: app.speechLevel,
             startDate: app.startDate,
-            busSubscription: app.busSubscription,
-            busAddress: app.busAddress,
-            notes: app.notes,
+            period: app.period,
+            transportation: app.transportation,
+            busLine: app.busLine,
             approvalDate: new Date().toISOString()
         };
 
@@ -157,19 +250,19 @@ const SupabaseProvider = {
     },
     async getGallery() {
         requireClient();
-        const { data, error } = await supabase.from('Gallery').select('*').order('created_at', { ascending: false });
+        const { data, error } = await supabase.from('GalleryItems').select('*').order('created_at', { ascending: false });
         if (error) throw error;
         return data;
     },
     async createGalleryItem(data) {
         requireClient();
-        const { data: inserted, error } = await supabase.from('Gallery').insert([data]).select('id');
+        const { data: inserted, error } = await supabase.from('GalleryItems').insert([data]).select('id');
         if (error) throw error;
         return inserted[0].id;
     },
     async deleteGalleryItem(id) {
         requireClient();
-        const { error } = await supabase.from('Gallery').delete().eq('id', id);
+        const { error } = await supabase.from('GalleryItems').delete().eq('id', id);
         if (error) throw error;
         return true;
     }
