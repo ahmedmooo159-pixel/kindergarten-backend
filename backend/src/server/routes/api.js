@@ -17,73 +17,119 @@ const adminAuth = (req, res, next) => {
 };
 
 // ── Applications ──
+// router.post('/register', upload.single('childPhoto'), async (req, res) => {
+//     try {
+//         const data = { ...req.body };
+//         if (req.file) data.childPhoto = await uploadImage(req.file.buffer, 'kindergarten/students');
+//         data.status = 'pending';
+//         data.created_at = new Date().toISOString();
+//         const id = await dbService.createApplication(data);
+//         res.status(201).json({ success: true, id });
+//     } catch (error) {
+//         res.status(500).json({ success: false });
+//     }
+// });
+// router.get('/status/:nationalId', async (req, res) => {
+//     try {
+//         const status = await dbService.getApplicationStatus(req.params.nationalId);
+//         res.json({ success: true, data: status });
+//     } catch (error) {
+//         res.status(404).json({ success: false });
+//     }
+// });
+// router.get('/applications', adminAuth, async (req, res) => {
+//     try {
+//         const apps = await dbService.getApplications('pending');
+//         res.json({ success: true, data: apps });
+//     } catch (error) {
+//         res.status(500).json({ success: false });
+//     }
+// });
+// router.get('/applications/rejected', adminAuth, async (req, res) => {
+//     try {
+//         const apps = await dbService.getApplications('rejected');
+//         res.json({ success: true, data: apps });
+//     } catch (error) {
+//         res.status(500).json({ success: false });
+//     }
+// });
+// router.put('/applications/:id/status', adminAuth, async (req, res) => {
+//     try {
+//         const { status, reason } = req.body;
+//         if (status === 'approved') {
+//             await dbService.approveApplication(req.params.id);
+//         } else {
+//             await dbService.updateApplicationStatus(req.params.id, status, reason);
+//         }
+//         res.json({ success: true });
+//     } catch (error) {
+//         res.status(500).json({ success: false });
+//     }
+// });
+// router.get('/approved', adminAuth, async (req, res) => {
+//     try {
+//         const students = await dbService.getApprovedApplications();
+//         res.json({ success: true, data: students });
+//     } catch (error) {
+//         res.status(500).json({ success: false });
+//     }
+// });
+// router.delete('/applications/:id', adminAuth, async (req, res) => {
+//     try {
+//         await dbService.deleteApplication(req.params.id);
+//         res.json({ success: true });
+//     } catch (error) {
+//         res.status(500).json({ success: false });
+//     }
+// });
+
+// ── Contact ──
+
+
+
+//ubdate application
 router.post('/register', upload.single('childPhoto'), async (req, res) => {
     try {
+
+        console.log("REGISTER BODY:", req.body);
+        console.log("REGISTER FILE:", req.file ? req.file.originalname : "NO FILE");
+
         const data = { ...req.body };
-        if (req.file) data.childPhoto = await uploadImage(req.file.buffer, 'kindergarten/students');
+
+        if (req.file) {
+            console.log("Uploading image to Cloudinary...");
+            data.childPhoto = await uploadImage(
+                req.file.buffer,
+                'kindergarten/students'
+            );
+            console.log("Cloudinary URL:", data.childPhoto);
+        }
+
         data.status = 'pending';
         data.created_at = new Date().toISOString();
+
+        console.log("Saving to database:", data);
+
         const id = await dbService.createApplication(data);
-        res.status(201).json({ success: true, id });
+
+        console.log("Saved ID:", id);
+
+        res.status(201).json({
+            success: true,
+            id
+        });
+
     } catch (error) {
-        res.status(500).json({ success: false });
-    }
-});
-router.get('/status/:nationalId', async (req, res) => {
-    try {
-        const status = await dbService.getApplicationStatus(req.params.nationalId);
-        res.json({ success: true, data: status });
-    } catch (error) {
-        res.status(404).json({ success: false });
-    }
-});
-router.get('/applications', adminAuth, async (req, res) => {
-    try {
-        const apps = await dbService.getApplications('pending');
-        res.json({ success: true, data: apps });
-    } catch (error) {
-        res.status(500).json({ success: false });
-    }
-});
-router.get('/applications/rejected', adminAuth, async (req, res) => {
-    try {
-        const apps = await dbService.getApplications('rejected');
-        res.json({ success: true, data: apps });
-    } catch (error) {
-        res.status(500).json({ success: false });
-    }
-});
-router.put('/applications/:id/status', adminAuth, async (req, res) => {
-    try {
-        const { status, reason } = req.body;
-        if (status === 'approved') {
-            await dbService.approveApplication(req.params.id);
-        } else {
-            await dbService.updateApplicationStatus(req.params.id, status, reason);
-        }
-        res.json({ success: true });
-    } catch (error) {
-        res.status(500).json({ success: false });
-    }
-});
-router.get('/approved', adminAuth, async (req, res) => {
-    try {
-        const students = await dbService.getApprovedApplications();
-        res.json({ success: true, data: students });
-    } catch (error) {
-        res.status(500).json({ success: false });
-    }
-});
-router.delete('/applications/:id', adminAuth, async (req, res) => {
-    try {
-        await dbService.deleteApplication(req.params.id);
-        res.json({ success: true });
-    } catch (error) {
-        res.status(500).json({ success: false });
+
+        console.error("REGISTER ERROR:", error);
+
+        res.status(500).json({
+            success:false,
+            message:error.message
+        });
     }
 });
 
-// ── Contact ──
 router.post('/contact', async (req, res) => {
     try {
         const data = { ...req.body, status: 'unread', created_at: new Date().toISOString() };
